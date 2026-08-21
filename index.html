@@ -85,7 +85,7 @@
                 <div class="mt-6 border-t pt-4">
                     <div class="flex flex-col gap-2">
                         <button onclick="processCheckout('customer', 'Lunas')" class="w-full py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 shadow-md transition">
-                            <i class="fas fa-check-circle mr-2"></i> Bayar & Cetak Customer
+                            <i class="fas fa-print mr-2"></i> Bayar & Cetak Langsung Customer
                         </button>
                         <button onclick="processCheckout('all', 'Lunas')" class="w-full py-3 bg-gray-800 text-white font-bold rounded-lg hover:bg-gray-900 shadow-md transition">
                             <i class="fas fa-layer-group mr-2"></i> Bayar & Cetak Semua (Cst, Bar, Ktc)
@@ -385,12 +385,6 @@
     </div>
 
     <script>
-        /**
-         ============================================================
-         WAJIB DIUBAH!
-         Ganti URL di bawah dengan URL Web App Apps Script Anda.
-         ============================================================
-        */
         const APP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzotafDDTM8q0VBDnKpVOjr3vjRTv8Xc3bsX8Q-hREw9sO2KhseyvkWQUDNA201XoypCg/exec";
 
         let currentUser = null;
@@ -405,22 +399,13 @@
 
         let selectedProductForMod = null;
         let currentModifiersState = {};
-        
-        // VARIABEL STATE EDIT MENU
         let editingProductId = null;
 
         function formatRupiah(number) { return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number); }
         function generateUUID() { return 'cart-' + Math.random().toString(36).substring(2, 9) + '-' + Date.now().toString(36); }
         
-        function safeSetText(id, text) {
-            const el = document.getElementById(id);
-            if (el) el.innerText = text;
-        }
-
-        function safeSetHtml(id, html) {
-            const el = document.getElementById(id);
-            if (el) el.innerHTML = html;
-        }
+        function safeSetText(id, text) { const el = document.getElementById(id); if (el) el.innerText = text; }
+        function safeSetHtml(id, html) { const el = document.getElementById(id); if (el) el.innerHTML = html; }
 
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
@@ -439,21 +424,9 @@
             const el = document.getElementById('loading-overlay');
             if(el) el.classList.replace('hidden', 'flex'); 
         }
-        
-        function hideLoading() { 
-            const el = document.getElementById('loading-overlay');
-            if(el) el.classList.replace('flex', 'hidden'); 
-        }
-        
-        function openModal(id) { 
-            const el = document.getElementById(id);
-            if(el) el.classList.replace('hidden', 'flex'); 
-        }
-        
-        function closeModal(id) { 
-            const el = document.getElementById(id);
-            if(el) el.classList.replace('flex', 'hidden'); 
-        }
+        function hideLoading() { const el = document.getElementById('loading-overlay'); if(el) el.classList.replace('flex', 'hidden'); }
+        function openModal(id) { const el = document.getElementById(id); if(el) el.classList.replace('hidden', 'flex'); }
+        function closeModal(id) { const el = document.getElementById(id); if(el) el.classList.replace('flex', 'hidden'); }
         
         function getBase64(file) {
            return new Promise((resolve, reject) => {
@@ -483,9 +456,7 @@
                 const result = await response.json();
                 if (!result.success) throw new Error(result.message);
                 return result.data;
-            } catch (error) { 
-                throw error; 
-            }
+            } catch (error) { throw error; }
         }
 
         async function handleLogin(e) {
@@ -553,11 +524,9 @@
         function renderCategories() {
             const uniqueCats = [...new Set(masterProducts.map(p => p.category))].filter(c => c && c.trim() !== "");
             const categories = ["Semua", ...uniqueCats];
-            
             const bar = document.getElementById('category-bar'); 
             if(!bar) return;
             bar.innerHTML = '';
-            
             categories.forEach(cat => {
                 const btn = document.createElement('button');
                 btn.className = `px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition ${selectedCategory === cat ? "bg-gray-800 text-white shadow-sm" : "bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-200"}`;
@@ -577,23 +546,18 @@
             const grid = document.getElementById('product-grid'); 
             if(!grid) return;
             grid.innerHTML = '';
-            
             const errBox = document.getElementById('error-box');
             if(list.length === 0 && errBox && !errBox.classList.contains('hidden')) return;
-            
             if(list.length === 0) {
                 grid.innerHTML = '<div class="col-span-full text-center py-10 text-gray-400">Tidak ada menu untuk ditampilkan</div>';
                 return;
             }
-
             list.forEach(prod => {
                 const card = document.createElement('div');
                 card.className = "bg-white p-4 rounded-xl shadow-sm border border-gray-200 cursor-pointer hover:shadow-lg hover:-translate-y-1 hover:border-blue-400 transition-all flex flex-col items-center text-center";
                 card.onclick = () => openModifierModal(prod.id);
-                
                 let fallbackIcon = prod.target === 'Bar' ? 'fas fa-coffee text-amber-700' : 'fas fa-utensils text-orange-600';
                 let iconClass = prod.img ? prod.img : fallbackIcon;
-
                 card.innerHTML = `
                     <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-3 shadow-inner"><i class="${iconClass} text-3xl"></i></div>
                     <span class="text-[9px] px-2 py-0.5 rounded-full border font-bold mb-1 uppercase ${prod.target === 'Bar' ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-orange-50 text-orange-800 border-orange-200'}">${prod.target}</span>
@@ -610,24 +574,19 @@
             safeSetText('mod-product-name', product.name);
             if(document.getElementById('mod-notes')) document.getElementById('mod-notes').value = '';
             currentModifiersState = {};
-
             const container = document.getElementById('modifier-container'); 
             if(!container) return;
             container.innerHTML = '';
-            
             const activeMods = product.modifiers ? product.modifiers.split(',').map(m => m.trim()) : [];
-            
             masterModifiers.forEach(mod => {
                 if(activeMods.includes(mod.id.toString()) || activeMods.includes(mod.name)) {
                     const opts = mod.options.split(',').map(o => o.trim());
                     currentModifiersState[mod.name] = opts[0];
-
                     let btnHtml = '';
                     opts.forEach(opt => {
                         const activeCls = currentModifiersState[mod.name] === opt ? 'active' : '';
                         btnHtml += `<button type="button" onclick="selectModifier('${mod.name}', '${opt}')" data-val="${opt}" class="mod-btn-${mod.name.replace(/\s+/g, '')} mod-btn py-2 rounded-lg font-semibold text-sm ${activeCls}">${opt}</button>`;
                     });
-
                     container.innerHTML += `
                         <div>
                             <label class="block text-sm font-bold mb-2 text-gray-700">${mod.name} <span class="text-red-500">*</span></label>
@@ -651,7 +610,6 @@
             if(!selectedProductForMod) return;
             const notesEl = document.getElementById('mod-notes');
             const notes = notesEl ? notesEl.value.trim() : '';
-            
             let combKey = `${selectedProductForMod.id}`;
             let modsDisplay = [];
             for(let key in currentModifiersState) { combKey += `-${currentModifiersState[key]}`; modsDisplay.push(currentModifiersState[key]); }
@@ -676,11 +634,8 @@
             const list = document.getElementById('cart-item-list'); 
             const empty = document.getElementById('cart-empty-state'); 
             const btn = document.getElementById('btn-clear-cart');
-            
             if(!list || !empty || !btn) return;
-            
             list.innerHTML = '';
-            
             if(cart.length === 0) {
                 empty.classList.replace('hidden', 'flex'); list.classList.add('hidden'); btn.classList.add('hidden');
                 currentTotal = 0;
@@ -720,7 +675,6 @@
             const custEl = document.getElementById('customer-name');
             const cust = custEl ? custEl.value.trim() : '';
             if(!cust) { showToast("Mohon isi Nama Pelanggan / No Meja terlebih dahulu!", "error"); if(custEl) custEl.focus(); return; }
-            
             safeSetText('modal-total-tagihan', formatRupiah(currentTotal));
             setPaymentMethod('Cash'); 
             if(document.getElementById('input-cash')) document.getElementById('input-cash').value = ''; 
@@ -735,7 +689,6 @@
             const btnQris = document.getElementById('btn-pay-qris');
             const secCash = document.getElementById('cash-section');
             const secQris = document.getElementById('qris-section');
-            
             if(btnCash) btnCash.className = m==='Cash'?"py-3 px-4 border-2 border-blue-600 bg-blue-50 text-blue-700 font-bold rounded-lg text-lg":"py-3 px-4 border-2 border-gray-200 text-gray-500 font-bold rounded-lg bg-white text-lg";
             if(btnQris) btnQris.className = m==='QRIS'?"py-3 px-4 border-2 border-blue-600 bg-blue-50 text-blue-700 font-bold rounded-lg text-lg":"py-3 px-4 border-2 border-gray-200 text-gray-500 font-bold rounded-lg bg-white text-lg";
             if(secCash) secCash.style.display = m==='Cash'?'block':'none';
@@ -749,7 +702,6 @@
             const k = cash - currentTotal; 
             const el = document.getElementById('text-kembalian');
             if(!el) return;
-            
             if(k < 0) { el.innerText = "Kurang " + formatRupiah(Math.abs(k)); el.className = "font-bold text-red-500 text-xl"; }
             else { el.innerText = formatRupiah(k); el.className = "font-bold text-green-600 text-xl"; }
         }
@@ -783,7 +735,9 @@
             showLoading("Menyimpan Transaksi...");
             try {
                 await fetchAPI('checkout', payload);
-                generateThermalPDF(printOption, invNo, custName, statusType);
+                
+                // MENGGUNAKAN DIRECT THERMAL PRINT (window.print() via iframe)
+                printThermalReceipt(printOption, invNo, custName, statusType);
                 
                 payload.timestamp = new Date().toISOString();
                 masterHistory.unshift(payload);
@@ -792,17 +746,15 @@
                 closeModal('checkout-modal'); updateOwnerReports(); updatePendingBadge();
                 if(invEl) invEl.innerText = new Date().getTime().toString().slice(-6);
                 showToast(`Transaksi ${statusType} Berhasil!`, 'success');
-            } catch (err) { showToast(err.message, "error");} finally { hideLoading(); }
+            } catch (err) { showToast(err.message, "error"); } finally { hideLoading(); }
         }
 
         function updatePendingBadge() {
             const pendingList = masterHistory.filter(h => h.status === 'Pending');
             safeSetText('badge-pending', pendingList.length);
-            
             const container = document.getElementById('pending-list-container');
             if(!container) return;
             container.innerHTML = '';
-            
             pendingList.forEach(p => {
                 container.innerHTML += `
                     <div class="bg-white border-l-4 border-orange-500 rounded-lg p-4 shadow-sm">
@@ -813,7 +765,7 @@
                         <div class="flex gap-2 mt-4 pt-3 border-t">
                             <button onclick="payPending('${p.inv_no}')" class="flex-1 bg-green-500 text-white text-xs font-bold py-2 rounded">Lunasi</button>
                             <button onclick="cancelPending('${p.inv_no}')" class="flex-1 bg-red-500 text-white text-xs font-bold py-2 rounded">Cancel</button>
-                            <button onclick="generateThermalPDF('all', '${p.inv_no}', '${p.customer}', 'Pending', ${JSON.stringify(p.cart).replace(/"/g, '&quot;')})" class="flex-1 bg-gray-200 text-gray-700 text-xs font-bold py-2 rounded"><i class="fas fa-print"></i></button>
+                            <button onclick="printThermalReceipt('all', '${p.inv_no}', '${p.customer}', 'Pending', ${JSON.stringify(p.cart).replace(/"/g, '&quot;')})" class="flex-1 bg-gray-200 text-gray-700 text-xs font-bold py-2 rounded"><i class="fas fa-print"></i></button>
                         </div>
                     </div>`;
             });
@@ -843,64 +795,144 @@
             });
         }
 
-        function generateThermalPDF(option, invNo, customerName, status, overrideCart = null) {
+        // FUNGSI DIRECT THERMAL PRINT (PENCETAKAN LANGSUNG KE PRINTER)
+        function printThermalReceipt(option, invNo, customerName, status, overrideCart = null) {
             const itemsToPrint = overrideCart || cart;
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [58, 250] });
-            const margin = 2; let cursorY = 5; const pageWidth = 58; const center = pageWidth / 2;
             const dateStr = new Date().toLocaleString('id-ID');
             const isPending = status === 'Pending';
+            
+            let barItems = itemsToPrint.filter(item => item.target === 'Bar');
+            let kitItems = itemsToPrint.filter(item => item.target === 'Kitchen');
 
-            const printLine = (dash=true) => { doc.setLineDash(dash?[1,1]:[], 0); doc.line(margin, cursorY, pageWidth-margin, cursorY); cursorY += 4; };
-            const printHeader = (title) => {
-                doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.text(title, center, cursorY, { align: 'center' }); cursorY += 4;
-                doc.setFont("helvetica", "normal"); doc.setFontSize(6); doc.text(`INV-${invNo} | ${dateStr}`, center, cursorY, { align: 'center' }); cursorY += 4;
-                doc.setFontSize(8); doc.setFont("helvetica", "bold"); doc.text(`Pelanggan: ${customerName}`, center, cursorY, { align: 'center' }); cursorY += 4;
-                if(isPending) { doc.text(`*** BELUM BAYAR / HOLD ***`, center, cursorY, { align: 'center' }); cursorY += 4; }
-                printLine();
-            };
+            let htmlContent = `
+            <!DOCTYPE html>
+            <html lang="id">
+            <head>
+                <meta charset="UTF-8">
+                <style>
+                    @page { size: 58mm auto; margin: 0; }
+                    body { font-family: 'Courier New', monospace; font-size: 11px; width: 58mm; margin: 0; padding: 4mm; color: #000; background: #fff; }
+                    .center { text-align: center; }
+                    .bold { font-weight: bold; }
+                    .right { text-align: right; }
+                    .line { border-bottom: 1px dashed #000; margin: 4px 0; }
+                    table { width: 100%; border-collapse: collapse; }
+                    td { padding: 1px 0; vertical-align: top; }
+                    .mods { font-size: 10px; font-style: italic; padding-left: 8px; }
+                </style>
+            </head>
+            <body>
+            `;
 
-            const printItems = (items, showPrice=true) => {
-                doc.setFont("helvetica", "bold"); doc.setFontSize(7);
-                items.forEach(item => {
-                    doc.text(`${item.name}`, margin, cursorY); cursorY += 3;
+            // 1. Struk Customer
+            htmlContent += `
+                <div class="center bold" style="font-size: 14px;">KEDAI KOPI LOA</div>
+                <div class="center" style="font-size: 10px;">INV-${invNo} | ${dateStr}</div>
+                <div class="center bold" style="margin-top: 4px;">Pelanggan: ${customerName}</div>
+                ${isPending ? '<div class="center bold" style="color:red; margin-top:2px;">*** BELUM BAYAR / HOLD ***</div>' : ''}
+                <div class="line"></div>
+                <table>
+            `;
+            
+            let totalQty = 0;
+            let totalVal = 0;
+            itemsToPrint.forEach(item => {
+                totalQty += item.qty;
+                const sub = item.qty * item.price;
+                totalVal += sub;
+                htmlContent += `<tr><td colspan="2" class="bold">${item.name}</td></tr>`;
+                
+                const mods = overrideCart ? (item.mods ? (Array.isArray(item.mods) ? item.mods.join(', ') : item.mods.split(', ')) : []) : item.mods;
+                if(mods && mods.length > 0 && mods[0] !== "") {
+                    htmlContent += `<tr><td colspan="2" class="mods">- ${Array.isArray(mods) ? mods.join(', ') : mods}</td></tr>`;
+                }
+                htmlContent += `
+                    <tr>
+                        <td>${item.qty} x ${item.price.toLocaleString('id-ID')}</td>
+                        <td class="right">${sub.toLocaleString('id-ID')}</td>
+                    </tr>
+                `;
+            });
+
+            htmlContent += `
+                </table>
+                <div class="line"></div>
+                <table>
+                    <tr><td>Total Item:</td><td class="right bold">${totalQty}</td></tr>
+                    <tr><td class="bold" style="font-size:12px;">TOTAL:</td><td class="right bold" style="font-size:12px;">${totalVal.toLocaleString('id-ID')}</td></tr>
+                </table>
+                <div class="line"></div>
+                <div class="center" style="font-size: 10px; font-style: italic; margin-top: 6px;">Terima kasih atas kunjungan Anda</div>
+            `;
+
+            // 2. Tiket Bar (Jika option === 'all')
+            if (option === 'all' && barItems.length > 0) {
+                htmlContent += `<div style="page-break-before: always; margin-top: 15px;"></div>`;
+                htmlContent += `
+                    <div class="center bold" style="font-size: 13px;">** TIKET BAR **</div>
+                    <div class="center" style="font-size: 10px;">INV-${invNo} | ${dateStr}</div>
+                    <div class="center bold" style="margin-top: 4px;">Pelanggan: ${customerName}</div>
+                    <div class="line"></div>
+                    <table>
+                `;
+                barItems.forEach(item => {
+                    htmlContent += `<tr><td colspan="2" class="bold">${item.name}</td></tr>`;
                     const mods = overrideCart ? (item.mods ? (Array.isArray(item.mods) ? item.mods.join(', ') : item.mods.split(', ')) : []) : item.mods;
                     if(mods && mods.length > 0 && mods[0] !== "") {
-                        doc.setFont("helvetica", "italic"); doc.setFontSize(5); doc.setTextColor(80, 80, 80); 
-                        const splitMods = doc.splitTextToSize(`- ${Array.isArray(mods) ? mods.join(', ') : mods}`, pageWidth - (margin * 2) - 4);
-                        doc.text(splitMods, margin + 2, cursorY); cursorY += (splitMods.length * 2) + 1; doc.setTextColor(0); 
+                        htmlContent += `<tr><td colspan="2" class="mods">- ${Array.isArray(mods) ? mods.join(', ') : mods}</td></tr>`;
                     }
-                    doc.setFont("helvetica", "normal"); doc.setFontSize(7);
-                    if(showPrice) {
-                        doc.text(`${item.qty} x ${item.price.toLocaleString('id-ID')}`, margin + 2, cursorY);
-                        doc.text(`${(item.qty * item.price).toLocaleString('id-ID')}`, pageWidth - margin, cursorY, { align: 'right' });
-                    } else {
-                        doc.text(`Qty: ${item.qty}`, margin + 2, cursorY);
-                    }
-                    cursorY += 5; doc.setFont("helvetica", "bold");
+                    htmlContent += `<tr><td>Qty: ${item.qty}</td><td></td></tr>`;
                 });
-            };
-
-            printHeader("KEDAI KOPI LOA"); printItems(itemsToPrint, true); printLine();
-            doc.setFontSize(7); doc.text("Total Item:", margin, cursorY);
-            doc.text(`${itemsToPrint.reduce((sum, i) => sum + i.qty, 0)}`, pageWidth - margin, cursorY, { align: 'right' }); cursorY += 4;
-            
-            const totalVal = overrideCart ? itemsToPrint.reduce((sum,i)=>sum+(i.qty*i.price),0) : currentTotal;
-            doc.setFontSize(8); doc.setFont("helvetica", "bold"); doc.text("TOTAL:", margin, cursorY);
-            doc.text(`${totalVal.toLocaleString('id-ID')}`, pageWidth - margin, cursorY, { align: 'right' }); cursorY += 5;
-            
-            doc.setFontSize(6); doc.setFont("helvetica", "italic"); doc.text("Terima kasih atas kunjungan Anda", center, cursorY, { align: 'center' });
-            
-            if (option === 'all') {
-                const barItems = itemsToPrint.filter(item => item.target === 'Bar');
-                const kitItems = itemsToPrint.filter(item => item.target === 'Kitchen');
-                if(barItems.length > 0) { doc.addPage(); cursorY=5; printHeader("** TIKET BAR **"); printItems(barItems, false); }
-                if(kitItems.length > 0) { doc.addPage(); cursorY=5; printHeader("** TIKET DAPUR **"); printItems(kitItems, false); }
+                htmlContent += `</table>`;
             }
-            doc.save(`Struk_INV${invNo}.pdf`);
+
+            // 3. Tiket Dapur (Jika option === 'all')
+            if (option === 'all' && kitItems.length > 0) {
+                htmlContent += `<div style="page-break-before: always; margin-top: 15px;"></div>`;
+                htmlContent += `
+                    <div class="center bold" style="font-size: 13px;">** TIKET DAPUR **</div>
+                    <div class="center" style="font-size: 10px;">INV-${invNo} | ${dateStr}</div>
+                    <div class="center bold" style="margin-top: 4px;">Pelanggan: ${customerName}</div>
+                    <div class="line"></div>
+                    <table>
+                `;
+                kitItems.forEach(item => {
+                    htmlContent += `<tr><td colspan="2" class="bold">${item.name}</td></tr>`;
+                    const mods = overrideCart ? (item.mods ? (Array.isArray(item.mods) ? item.mods.join(', ') : item.mods.split(', ')) : []) : item.mods;
+                    if(mods && mods.length > 0 && mods[0] !== "") {
+                        htmlContent += `<tr><td colspan="2" class="mods">- ${Array.isArray(mods) ? mods.join(', ') : mods}</td></tr>`;
+                    }
+                    htmlContent += `<tr><td>Qty: ${item.qty}</td><td></td></tr>`;
+                });
+                htmlContent += `</table>`;
+            }
+
+            htmlContent += `</body></html>`;
+
+            let printFrame = document.getElementById('print-frame');
+            if (!printFrame) {
+                printFrame = document.createElement('iframe');
+                printFrame.id = 'print-frame';
+                printFrame.style.position = 'fixed';
+                printFrame.style.right = '0';
+                printFrame.style.bottom = '0';
+                printFrame.style.width = '0';
+                printFrame.style.height = '0';
+                printFrame.style.border = '0';
+                document.body.appendChild(printFrame);
+            }
+
+            const frameDoc = printFrame.contentWindow || printFrame.contentDocument.document || printFrame.contentDocument;
+            frameDoc.document.open();
+            frameDoc.document.write(htmlContent);
+            frameDoc.document.close();
+
+            setTimeout(() => {
+                printFrame.contentWindow.focus();
+                printFrame.contentWindow.print();
+            }, 600);
         }
 
-        // --- OWNER SETTINGS (DENGAN FITUR EDIT) ---
         function switchOwnerTab(tabId) {
             ['tab-manage-menu', 'tab-manage-mods', 'tab-reports'].forEach(id => {
                 const el = document.getElementById(id);
@@ -952,11 +984,9 @@
             }
         }
 
-        // FUNGSI LOAD DATA KE FORM (EDIT)
         function editProduct(id) {
             const prod = masterProducts.find(p => p.id === id);
             if(!prod) return;
-            
             editingProductId = id;
 
             document.getElementById('owner-menu-name').value = prod.name;
@@ -964,13 +994,11 @@
             document.getElementById('owner-menu-price').value = prod.price;
             document.getElementById('owner-menu-target').value = prod.target;
 
-            // Centang popup yang sesuai
             const activeMods = prod.modifiers ? prod.modifiers.split(',').map(m => m.trim()) : [];
             document.querySelectorAll('.mod-checkbox').forEach(cb => {
                 cb.checked = activeMods.includes(cb.value);
             });
 
-            // Ubah tampilan tombol simpan
             const btnSave = document.getElementById('btn-save-menu');
             if(btnSave) {
                 btnSave.innerHTML = '<i class="fas fa-check mr-1"></i> Update Menu';
@@ -978,7 +1006,6 @@
                 btnSave.classList.replace('hover:bg-green-700', 'hover:bg-blue-700');
             }
 
-            // Munculkan tombol batal
             if(!document.getElementById('btn-cancel-edit')) {
                 const cancelBtn = document.createElement('button');
                 cancelBtn.id = 'btn-cancel-edit';
@@ -989,14 +1016,12 @@
             }
         }
 
-        // FUNGSI BATAL EDIT (KEMBALI KE MODE TAMBAH)
         function cancelEditProduct() {
             editingProductId = null;
             if(document.getElementById('owner-menu-name')) document.getElementById('owner-menu-name').value = '';
             if(document.getElementById('owner-menu-cat')) document.getElementById('owner-menu-cat').value = '';
             if(document.getElementById('owner-menu-price')) document.getElementById('owner-menu-price').value = '';
             if(document.getElementById('owner-menu-target')) document.getElementById('owner-menu-target').value = 'Bar';
-            
             document.querySelectorAll('.mod-checkbox').forEach(cb => cb.checked = false);
 
             const btnSave = document.getElementById('btn-save-menu');
@@ -1005,7 +1030,6 @@
                 btnSave.classList.replace('bg-blue-600', 'bg-green-600');
                 btnSave.classList.replace('hover:bg-blue-700', 'hover:bg-green-700');
             }
-
             const cancelBtn = document.getElementById('btn-cancel-edit');
             if(cancelBtn) cancelBtn.remove();
         }
@@ -1018,12 +1042,11 @@
             
             const name = nameEl ? nameEl.value : '';
             const price = priceEl ? (parseFloat(priceEl.value) || 0) : 0;
-            
             if(!name || price<=0) { showToast("Data tidak valid!", "error"); return; }
             
             const checkedMods = Array.from(document.querySelectorAll('.mod-checkbox:checked')).map(cb => cb.value).join(',');
             const payload = {
-                id: editingProductId, // Akan null jika mode tambah baru
+                id: editingProductId,
                 name: name, 
                 category: catEl ? catEl.value : 'Uncategorized',
                 price: price, 
@@ -1044,10 +1067,7 @@
                 await initApp(); 
             } 
             catch(e){showToast(e.message, "error");} 
-            finally { 
-                hideLoading(); 
-                cancelEditProduct(); // Selalu reset form setelah selesai
-            }
+            finally { hideLoading(); cancelEditProduct(); }
         }
 
         function deleteProduct(id) {
@@ -1073,17 +1093,12 @@
             const optsEl = document.getElementById('owner-mod-options');
             const name = nameEl ? nameEl.value : '';
             const opts = optsEl ? optsEl.value : '';
-            
             if(!name || !opts) { showToast("Lengkapi data!", "error"); return; }
             
             showLoading();
             try { await fetchAPI('save_modifier', {name: name, options: opts}); await initApp(); showToast("Popup disimpan", "success"); } 
             catch(e){showToast(e.message, "error");} 
-            finally { 
-                hideLoading(); 
-                if(nameEl) nameEl.value=''; 
-                if(optsEl) optsEl.value=''; 
-            }
+            finally { hideLoading(); if(nameEl) nameEl.value=''; if(optsEl) optsEl.value=''; }
         }
 
         function deleteModifier(id) {
@@ -1133,15 +1148,12 @@
         function exportReportPDF() {
             const { jsPDF } = window.jspdf; const doc = new jsPDF();
             doc.text("Laporan Harian Kedai Kopi Loa", 14, 20);
-            
             const lunas = masterHistory.filter(h => h.status === 'Lunas');
             doc.setFontSize(10);
             const omzetEl = document.getElementById('rep-omzet');
             doc.text(`Total Omzet Lunas: ${omzetEl ? omzetEl.innerText : '0'}`, 14, 30);
             doc.text(`Total Transaksi: ${lunas.length}`, 14, 36);
-
             const tableData = lunas.map(h => [`INV-${h.inv_no}`, new Date(h.timestamp).toLocaleTimeString(), h.customer, h.payment_method, h.total.toLocaleString('id-ID')]);
-            
             doc.autoTable({ startY: 45, head: [['Invoice', 'Waktu', 'Pelanggan', 'Metode', 'Total (Rp)']], body: tableData });
             doc.save(`Laporan_Loa_${new Date().getTime()}.pdf`);
         }
@@ -1149,7 +1161,6 @@
         function exportReportExcel() {
             let data = [["Invoice", "Waktu", "Kasir", "Pelanggan", "Status", "Metode", "Total"]];
             masterHistory.forEach(h => { data.push([`INV-${h.inv_no}`, new Date(h.timestamp).toLocaleString(), h.kasir, h.customer, h.status, h.payment_method, h.total]); });
-            
             const ws = XLSX.utils.aoa_to_sheet(data);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Riwayat Transaksi");
